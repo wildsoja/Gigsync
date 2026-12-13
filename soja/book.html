@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Book Wild Soja | Booking Inquiry</title>
+<meta name="description" content="Book DJ Wild Soja: tell us about your event and get a quote within 24–48 hours.">
+<meta name="theme-color" content="#0b0b0a">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/soja.css">
+</head>
+<body data-page="book">
+<main>
+  <section style="padding:48px 0 90px">
+    <div class="wrap" style="max-width:780px">
+      <div id="intro" style="margin-bottom:30px">
+        <span class="label">Booking inquiry</span>
+        <h1 class="display" style="font-size:clamp(52px,14vw,104px);margin-top:14px">Book <span class="gold">Wild Soja</span></h1>
+        <p class="lead">Tell me about your event. I'll reply within <span data-cfg="replyTime">24–48 hours</span> with your quote and confirm I'm available. Nothing is booked or charged yet.</p>
+      </div>
+
+      <!-- Netlify Forms: works with or without JavaScript. -->
+      <form id="booking" class="slab form" name="booking" method="POST" action="thanks.html" data-netlify="true" netlify-honeypot="bot-field" novalidate>
+        <input type="hidden" name="form-name" value="booking">
+        <p hidden><label>Leave this empty <input name="bot-field"></label></p>
+        <input type="hidden" name="hours"><input type="hidden" name="eventTypeLabel"><input type="hidden" name="ref">
+        <input type="hidden" name="estimate"><input type="hidden" name="suggestedQuote">
+
+        <h2>About you</h2>
+        <div class="field"><label for="name">Full name <span class="req">*</span></label><input id="name" name="name" autocomplete="name" required><span class="err">Please enter your name</span></div>
+        <div class="row">
+          <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" required><span class="err">Please enter a valid email</span></div>
+          <div class="field"><label for="phone">Phone <span class="req">*</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required><span class="err">Please enter your phone number</span></div>
+        </div>
+
+        <h2>Your event</h2>
+        <div class="field"><label for="eventType">Event type <span class="req">*</span></label><select id="eventType" name="eventType" required><option value="">Choose one</option></select><span class="err">Choose an event type</span></div>
+        <div class="field"><label for="date">Date <span class="req">*</span></label><input id="date" name="date" type="date" required><span class="err">Pick a date</span></div>
+        <div class="row">
+          <div class="field"><label for="startTime">Start time <span class="req">*</span></label><input id="startTime" name="startTime" type="time" required><span class="err">Add a start time</span></div>
+          <div class="field"><label for="endTime">End time <span class="req">*</span></label><input id="endTime" name="endTime" type="time" required><span class="err">Add an end time</span></div>
+        </div>
+        <p class="hours-note" id="hoursNote" aria-live="polite"></p>
+        <div class="field"><label for="venue">Venue</label><input id="venue" name="venue" placeholder="Venue name or address (TBD is fine)"></div>
+        <div class="row">
+          <div class="field"><label for="city">City <span class="req">*</span></label><select id="city" name="city" required><option value="">Choose a city</option></select><span class="err">Choose a city</span></div>
+          <div class="field"><label for="guests">Number of guests <span class="req">*</span></label><input id="guests" name="guests" type="number" min="1" inputmode="numeric" placeholder="e.g. 120" required><span class="err">Roughly how many guests?</span></div>
+        </div>
+        <div class="field" id="otherCity" hidden><label for="location">Where is it?</label><input id="location" name="location" placeholder="City or address"></div>
+
+        <h2>What you need</h2>
+        <div class="field" id="pkgField">
+          <span class="fieldset-label">Package <span class="req">*</span> <span class="hint">· <a class="gold" href="index.html#packages" target="_blank">compare packages</a></span></span>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="package" value="basic"><span><span>Basic<small>DJ + sound</small></span></span></label>
+            <label class="choice"><input type="radio" name="package" value="party"><span><span>Party<small>DJ, sound, lighting & MC</small></span></span></label>
+            <label class="choice"><input type="radio" name="package" value="full"><span><span>Full Experience<small>Everything + promo flyer</small></span></span></label>
+            <label class="choice"><input type="radio" name="package" value="rental"><span><span>Sound rental only<small>Speakers & mics, no DJ</small></span></span></label>
+            <label class="choice"><input type="radio" name="package" value="unsure"><span><span>Not sure yet<small>Help me choose</small></span></span></label>
+          </div>
+          <span class="err">Pick a package, or "Not sure yet"</span>
+        </div>
+        <div class="field">
+          <span class="fieldset-label">Add-ons</span>
+          <div class="choices cols">
+            <label class="choice"><input type="checkbox" name="add_mc" value="yes"><span><span>MC / hype man<small>On the mic all night</small></span></span></label>
+            <label class="choice"><input type="checkbox" name="add_lighting" value="yes"><span><span>Lighting<small>Dance floor lights</small></span></span></label>
+            <label class="choice"><input type="checkbox" name="add_flyer" value="yes"><span><span>Flyer & promo design<small>Custom flyer for your event</small></span></span></label>
+          </div>
+          <span class="hint">Extra hours are <span data-cfg="hourlyRate">$100</span>/hr. Just set your start and end time above.</span>
+        </div>
+        <div class="row">
+          <div class="field"><label for="mics">Microphones</label><select id="mics" name="mics"></select><span class="hint">For speeches, toasts or an MC</span></div>
+          <div class="field"><label for="venueSound">Does the venue have its own sound system?</label><select id="venueSound" name="venueSound"><option value="unsure">Not sure</option><option value="no">No</option><option value="yes">Yes</option></select></div>
+        </div>
+
+        <h2>The music</h2>
+        <div class="field"><label for="music">Music notes</label><textarea id="music" name="music" placeholder="Genres, must-plays, do-not-plays, special moments (entrances, first dance, cake)…"></textarea></div>
+        <label class="choice" style="margin-bottom:16px"><input type="checkbox" name="clean" value="yes"><span><span>Keep it clean<small>Radio edits only</small></span></span></label>
+
+        <h2>Last thing</h2>
+        <div class="field"><label for="heardFrom">How did you hear about us?</label>
+          <select id="heardFrom" name="heardFrom"><option value="">Choose one</option><option>Instagram</option><option>TikTok</option><option>Friend or family</option><option>Saw Wild Soja at an event</option><option>Wild Nation event</option><option>Google</option><option>Venue or planner</option><option>Other</option></select></div>
+        <div class="field" id="referralWrap" hidden><label for="referral">Who referred you?</label><input id="referral" name="referral" placeholder="Their name (referrals get a discount)"></div>
+
+        <button class="btn block" id="sendBtn" style="margin-top:12px">Send booking inquiry</button>
+        <p class="form-err" id="formErr" role="alert"></p>
+        <p class="hint" style="text-align:center;margin:4px 0 0">No payment now. Booking is confirmed by a <span data-cfg="depositPercent">50%</span> deposit after you get your quote. <a class="gold" href="terms.html">Booking terms</a></p>
+      </form>
+
+      <div class="slab done" id="done" hidden aria-live="polite">
+        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <h2>Inquiry sent</h2>
+        <p class="muted" style="margin:0">Thanks <span id="doneName"></span>! I'll reply within <span data-cfg="replyTime">24–48 hours</span>. Reference <b class="gold" id="doneRef"></b></p>
+        <div class="est" id="doneEst" hidden><small>Your estimated price</small><b id="estAmt"></b><p id="estNote"></p></div>
+        <ol class="next">
+          <li><b>Your quote:</b> I'll confirm I'm free and send your final price.</li>
+          <li><b>Deposit:</b> send the <span data-cfg="depositPercent">50%</span> deposit by e-Transfer to <b data-cfg="email">bookings.soja@gmail.com</b> to book your date. No signing needed: sending it means you agree to the <a class="gold" href="terms.html">booking terms</a>.</li>
+          <li><b>Balance:</b> due <span data-cfg="balanceDue">on or before the event date</span>.</li>
+        </ol>
+        <a class="btn ghost" href="index.html">Back to the site</a>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="assets/js/booking-config.js"></script>
+<script src="assets/js/pricing.js"></script>
+<script src="assets/js/content.js"></script>
+<script src="assets/js/soja.js"></script>
+</body>
+</html>

@@ -36,14 +36,16 @@
     const type = cfg.eventTypes[v.type];
     if (!type) return { ready: false, lines: [], total: 0 };
     const hours = Math.min(cfg.maximumHours, Math.max(1, Number(v.hours) || cfg.defaultHours));
-    const customType = !!type.custom && v.rate == null;
+    const pkg = (cfg.packages || {})[v.package] || null;
+    const customLabel = (type.custom && type.label) || (pkg && pkg.custom && pkg.label);
+    const customType = !!customLabel && (v.rate == null || v.rate === "");
     const rate = v.rate != null && v.rate !== "" ? Number(v.rate) : type.rate || cfg.hourlyRate;
     const lines = [];
     if (customType) {
-      // Whole-event sound/entertainment: you build this quote yourself in /admin.
-      return { ready: true, customType: true, hours, rate: null, lines: [{ label: `${type.label}: custom quote`, amount: 0 }], subtotal: 0, discount: 0, discountPct: 0,
+      // Whole-event production or sound rental only: you build this quote yourself.
+      return { ready: true, customType: true, hours, rate: null, lines: [{ label: `${customLabel}: custom quote`, amount: 0 }], subtotal: 0, discount: 0, discountPct: 0,
         minimum: 0, minApplied: false, total: 0, hst: 0, grandTotal: 0, fullPrice: 0, travel: travelFor(cfg, v.city), sound: soundFor(cfg, v.guests, v.venueSound),
-        referred: !!String(v.referral || "").trim(), custom: false, deposit: cfg.deposit || 0 };
+        referred: !!String(v.referral || "").trim(), custom: false, deposit: 0, package: pkg ? v.package : "" };
     }
     lines.push({ label: `DJ: ${hours} hrs × $${rate}`, amount: hours * rate, dj: true });
     if (type.extra && !customType) lines.push({ label: type.extraLabel || type.label, amount: type.extra });
@@ -54,7 +56,7 @@
 
     const mic = (cfg.mics || []).find((m) => String(m.count) === String(v.mics || 0));
     if (mic && mic.count) lines.push({ label: mic.label, amount: mic.price });
-    const picked = [].concat(v.extras || []);
+    const picked = [...new Set([...[].concat(v.extras || []), ...((pkg && pkg.extras) || [])])]; // a package includes its extras
     for (const x of cfg.extras) if (picked.includes(x.name)) lines.push({ label: x.name, amount: x.price });
     for (const a of [].concat(v.adjustments || [])) if (a && a.label && Number(a.amount)) lines.push({ label: String(a.label), amount: round2(Number(a.amount)) });
 
@@ -83,10 +85,23 @@
       total, hst, grandTotal: round2(total + hst), fullPrice: round2(Math.max(subtotal, minimum)),
       travel, sound, referred, customType,
       custom: travel.custom && !travelCharge, // travel still to be quoted by hand
-      deposit: cfg.deposit || 0,
+      deposit: depositFor(cfg, round2(total + hst)), package: pkg ? v.package : "",
     };
   }
 
-  root.WNPricing = { calculate, travelFor, soundFor, perKm };
+  /** Deposit: depositPercent of the total (rounded to the nearest $5), or a flat `deposit` on older settings. */
+  function depositFor(cfg, total) {
+    if (cfg.depositPercent != null) return Math.min(total, Math.round((total * cfg.depositPercent) / 100 / 5) * 5);
+    return Math.min(total, cfg.deposit || 0);
+  }
+
+  /** "Starting at" price of a package: default hours at the base rate, small crowd, no travel. */
+  function packageFrom(cfg, key) {
+    const p = cfg.packages[key];
+    if (!p || p.custom) return null;
+    return cfg.defaultHours * cfg.hourlyRate + p.extras.reduce((s, n) => s + ((cfg.extras.find((x) => x.name === n) || {}).price || 0), 0);
+  }
+
+  root.WNPricing = { calculate, travelFor, soundFor, perKm, depositFor, packageFrom };
   if (typeof module !== "undefined") module.exports = root.WNPricing;
 })(typeof window !== "undefined" ? window : globalThis);

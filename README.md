@@ -1,6 +1,6 @@
 # Wild Nation
 
-Website, DJ booking quotes and a built-in ticketing system for **Wild Nation Events** and **DJ Wild Soja**.
+Websites, DJ booking and a built-in ticketing system for **Wild Nation Entertainment** and **DJ Wild Soja**: the Wild Soja booking site (`soja/`) and the Wild Nation events site (`public/` + server).
 
 | Page | What it does |
 |---|---|
@@ -40,6 +40,31 @@ Website, DJ booking quotes and a built-in ticketing system for **Wild Nation Eve
 - Every email has an unsubscribe link. Unsubscribed people are never emailed again unless they sign up again.
 - CASL also asks for a mailing address in marketing emails: set `BUSINESS_ADDRESS` and it's added to the footer.
 - **Volume:** Gmail allows about 500 emails a day. For a bigger list, use an email provider such as Brevo, Resend or Amazon SES (just change the SMTP settings).
+
+## Two sites, one project
+
+| | **Wild Soja** (DJ bookings) | **Wild Nation** (party events) |
+|---|---|---|
+| For | Clients hiring Wild Soja / Wild Nation Entertainment | Partygoers buying tickets |
+| Look | Black, olive, gold, concrete | Purple party style |
+| Source | `soja/` | `public/` + the Node server |
+| Build | `npm run build:soja` → `dist-soja/` | `npm run build:netlify` → `dist-netlify/` |
+| Has | Services, 3 packages, how booking works, testimonials, events teaser, FAQ, Booking Terms, booking form, `/calc/` | Events, Deep End, tickets, blog/recaps, mailing list |
+
+**Wild Soja booking flow** (the site and emails all follow this):
+1. The client sends the booking inquiry (Netlify Forms → set an email notification to bookings.soja@gmail.com).
+2. You reply within 24–48 hours with a quote (the email includes a suggested quote; the client sees an estimate after sending).
+3. A **50% deposit** by e-Transfer to bookings.soja@gmail.com confirms the booking.
+4. **No signature:** sending the deposit means the client agrees to the Booking Terms (`/terms.html`, written from `lib/terms.js`).
+5. The balance is due on or before the event date.
+
+**Editing the Wild Soja site:**
+- Prices, packages, deposit %, travel, add-ons: `public/assets/js/booking-config.js` (shared with the calculator and admin).
+- Testimonials (real ones only), hero photo, Instagram, event cards, Wild Nation link: `soja/assets/js/content.js`.
+- Booking terms: `lib/terms.js`.
+- Each site links to the other: set `sojaSiteUrl` in `booking-config.js` and `sojaUrl` in `public/assets/js/site.js` to the Wild Soja address, and `wildNationUrl` in `soja/assets/js/content.js` to the Wild Nation address.
+
+**Deploy Wild Soja:** create a second Netlify site and drag `dist-soja` onto it. Turn on form detection and add an email notification for the **booking** form → bookings.soja@gmail.com. Or connect GitHub with **Base directory** `soja` (its `netlify.toml` handles the build).
 
 ## Netlify
 

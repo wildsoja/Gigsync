@@ -274,7 +274,7 @@
     const fields = [["Date", "date"], ["Start", "startTime"], ["Hours", "hours"], ["Guests", "guestRange"], ["City", "city"], ["Location", "location"], ["Venue", "venue"], ["Venue sound?", "venueSound"],
       ["Mics", "mics"], ["Extras", "extras"], ["Referred by", "referral"], ["Notes", "notes"], ["Prefers", "contactPref"],
       ["Add-ons", "addOns"], ["Genres", "genres"], ["Must-play", "mustPlay"], ["Do-not-play", "doNotPlay"], ["Budget", "budget"]];
-    const statusLabel = { new: "new", quoted: "quoted", contract_sent: "contract sent", signed: "signed", confirmed: "deposit paid", paid: "paid in full", declined: "declined", cancelled: "cancelled" };
+    const statusLabel = { new: "new", quoted: "quoted", contract_sent: "invoice sent", confirmed: "deposit paid", paid: "paid in full", declined: "declined", cancelled: "cancelled" };
     const show = (v) => Array.isArray(v) ? v.join(", ") : v;
     const $$ = (n) => "$" + Number(n || 0).toLocaleString("en-CA", { maximumFractionDigits: 2 });
     const quoteText = (b) => {
@@ -282,8 +282,9 @@
       if (!e || !e.lines || e.customType) return "";
       return `Hi ${first}, thanks for reaching out about your ${b.event_type.toLowerCase()} on ${b.event_date}! ` +
         `For ${e.hours} hours of DJ${e.travel && e.travel.charge ? ", including travel" : ""}, it's $${e.total}${e.custom ? " plus travel" : ""}` +
-        `${e.discount ? " (with your referral discount)" : ""}. If that works, I'll send over the booking contract. To lock in the date, ` +
-        `there's a $${CFG.deposit || 100} deposit by Interac e-Transfer to ${WN_CONFIG_BOOKING_EMAIL}. - Wild Soja`;
+        `${e.discount ? " (with your referral discount)" : ""}. I'm available that day. To lock it in, ` +
+        `send the ${CFG.depositPercent || 50}% deposit ($${e.deposit || Math.round(e.total / 10) * 5}) by Interac e-Transfer to ${WN_CONFIG_BOOKING_EMAIL}. ` +
+        `Sending the deposit means you agree to the booking terms. The balance is due on or before the event date. - Wild Soja`;
     };
     const lineRows = (lines) => lines.filter((l) => l.amount !== 0 || l.dj).map((l) => `<div class="inv-row"><span>${esc(l.label)}</span><b class="${l.amount < 0 ? "lime" : ""}">${l.amount < 0 ? "−" : ""}${$$(Math.abs(l.amount))}</b></div>`).join("");
 
@@ -292,26 +293,25 @@
       if (f) {
         const step = (done, label, extra = "") => `<div class="step ${done ? "done" : ""}"><i>${done ? "✓" : ""}</i><span>${label}${extra}</span></div>`;
         return `<div class="contract-box">
-          <div class="top" style="margin:0 0 10px"><b>Contract & invoice ${esc(f.invoiceNo)}</b><span><b class="lime" style="font-size:20px">${$$(f.grandTotal)}</b></span></div>
+          <div class="top" style="margin:0 0 10px"><b>Invoice ${esc(f.invoiceNo)}</b><span><b class="lime" style="font-size:20px">${$$(f.grandTotal)}</b></span></div>
           ${lineRows(f.lines)}
           <div class="inv-row"><span>Deposit</span><b>${$$(f.deposit)}</b></div><div class="inv-row"><span>Balance</span><b>${$$(f.balance)}</b></div>
           <div class="steps">
-            ${step(true, "Contract sent", ` <span class="muted">${fmtDate(b.contract_sent_at)}</span>`)}
-            ${step(!!b.signed_at, "Signed", b.signed_at ? ` <span class="muted">by ${esc(b.signed_name)}, ${fmtDate(b.signed_at)}</span>` : ' <span class="muted">waiting for the client</span>')}
+            ${step(true, "Quote & invoice sent", ` <span class="muted">${fmtDate(b.contract_sent_at)}</span>`)}
             ${step(!!b.deposit_paid_at, "Deposit received", b.deposit_paid_at ? ` <span class="muted">${fmtDate(b.deposit_paid_at)}</span>` : "")}
             ${step(!!b.paid_at, "Paid in full", b.paid_at ? ` <span class="muted">${fmtDate(b.paid_at)}</span>` : "")}
           </div>
           <p style="margin:12px 0 0;display:flex;gap:8px;flex-wrap:wrap">
             ${!b.deposit_paid_at ? `<button type="button" class="btn sm" data-act="deposit-received" data-id="${b.id}">Mark deposit received</button>` : ""}
             ${!b.paid_at ? `<button type="button" class="btn sm ${b.deposit_paid_at ? "" : "ghost"}" data-act="paid-in-full" data-id="${b.id}">Mark paid in full</button>` : ""}
-            <a class="btn sm ghost" href="${esc(b.link)}" target="_blank">Open contract ↗</a>
+            <a class="btn sm ghost" href="${esc(b.link)}" target="_blank">Open client page ↗</a>
             <button type="button" class="btn sm ghost" data-copylink="${esc(b.link)}">Copy link</button>
-            ${!b.signed_at ? `<button type="button" class="btn sm ghost" data-edit="${b.id}">Edit & resend</button>` : ""}</p>
-          ${!b.signed_at ? `<div data-editor="${b.id}" hidden>${contractForm(b, f)}</div>` : ""}
+            ${!b.deposit_paid_at ? `<button type="button" class="btn sm ghost" data-edit="${b.id}">Edit & resend</button>` : ""}</p>
+          ${!b.deposit_paid_at ? `<div data-editor="${b.id}" hidden>${contractForm(b, f)}</div>` : ""}
         </div>`;
       }
-      return `<div class="contract-box"><b>Contract & invoice</b>
-        <p class="muted" style="margin:4px 0 12px;font-size:14px">Agreed on a price? Set the final details and send the booking contract and invoice to ${esc(b.email)}.</p>
+      return `<div class="contract-box"><b>Quote & invoice</b>
+        <p class="muted" style="margin:4px 0 12px;font-size:14px">Set the final price and send ${esc(b.email)} the invoice, booking terms and deposit instructions. No signature: their deposit confirms the booking.</p>
         ${contractForm(b, null)}</div>`;
     }
 
@@ -327,7 +327,7 @@
           <label>Rate / hr<input name="rate" type="number" min="${CFG.floorRate || 0}" step="5" value="${esc(rate)}"></label>
           <label>Discount<select name="discountPct">${(CFG.discountOptions || [0, 10, 15, 20, 25]).map((p) => `<option value="${p}" ${Number(disc) === p ? "selected" : ""}>${p ? p + "% off" : "None"}</option>`).join("")}</select></label>
           <label>Travel $<input name="travelCharge" type="number" min="0" step="5" value="${esc(travel)}"></label>
-          <label>Deposit $<input name="deposit" type="number" min="0" step="10" value="${esc(f ? f.deposit : CFG.deposit || 100)}"></label>
+          <label>Deposit $<input name="deposit" type="number" min="0" step="5" placeholder="Auto (${CFG.depositPercent || 50}%)" value="${esc(f ? f.deposit : "")}"></label>
           <label>Start time<input name="startTime" type="time" value="${esc(f ? f.startTime : b.data.startTime || "")}"></label>
           <label>End time<input name="endTime" type="time" value="${esc(f ? f.endTime : "")}"></label>
           <label>Venue<input name="venue" value="${esc(b.data.venue || "")}"></label>
@@ -335,9 +335,9 @@
         <div class="adj">
           ${[0, 1].map((i) => `<div class="cgrid2"><input name="adjLabel${i}" placeholder="Extra line (e.g. Ceremony audio)" value="${esc((adj[i] || {}).label || "")}"><input name="adjAmount${i}" type="number" step="5" placeholder="$" value="${esc((adj[i] || {}).amount || "")}"></div>`).join("")}
         </div>
-        <label style="display:block;margin-top:8px">Note on the contract (optional)<input name="notes" value="${esc(f ? f.notes || "" : "")}" placeholder="e.g. Includes ceremony + reception, client provides table"></label>
+        <label style="display:block;margin-top:8px">Note on the invoice (optional)<input name="notes" value="${esc(f ? f.notes || "" : "")}" placeholder="e.g. Includes ceremony + reception, client provides table"></label>
         <div class="cpreview muted">Working out totals…</div>
-        <button class="btn">${f ? "Resend updated contract" : "Send contract & invoice"}</button> <span class="form-msg" style="margin:0"></span>
+        <button class="btn">${f ? "Resend updated invoice" : "Send quote & invoice"}</button> <span class="form-msg" style="margin:0"></span>
         <p class="hint" style="margin:8px 0 0">Discounts apply to DJ time only and never go below $${CFG.floorRate || 75}/hr or your area minimum.</p>
       </form>`;
     }
@@ -351,7 +351,7 @@
       <div class="top"><h1 class="t">DJ bookings</h1><span class="muted">${list.length} request${list.length === 1 ? "" : "s"}</span></div>
       ${list.length ? list.map((b) => {
         const e = b.data.estimate || {}, msg = quoteText(b), phone = String(b.phone || "").replace(/[^\d+]/g, "");
-        const quoteHtml = e.lines ? `<div><span>Suggested quote</span><span>${e.customType ? "<b>Custom quote</b>: set a rate below and send the contract" : `${e.lines.map((l) => `${esc(l.label)}: <b>${l.amount < 0 ? "−" : ""}$${Math.abs(l.amount)}</b>`).join("<br>")}
+        const quoteHtml = e.lines ? `<div><span>Suggested quote</span><span>${e.customType ? "<b>Custom quote</b>: set a rate below and send the invoice" : `${e.lines.map((l) => `${esc(l.label)}: <b>${l.amount < 0 ? "−" : ""}$${Math.abs(l.amount)}</b>`).join("<br>")}
             <br><b class="lime" style="font-size:18px">Total $${e.total}${e.custom ? " + travel (you set it)" : ""}</b>${e.minApplied ? ` <span class="pill new">minimum applied</span>` : ""}
             ${e.referred && !e.discount ? `<br><span class="muted">Referred, but no discount applies (club rate or already at the minimum)</span>` : ""}
             ${e.travel && e.travel.charge ? `<br><span class="muted" style="font-size:12px">Travel: ${e.travel.roundTripKm} km × $${e.travel.perKm}/km = $${e.travel.raw}, rounded up${e.travel.city.extra ? `, + $${e.travel.city.extra} parking/traffic` : ""}</span>` : ""}`}</span></div>` : "";
@@ -389,7 +389,7 @@
         d.querySelector("[data-copy]").onclick = async () => { try { await navigator.clipboard.writeText(box.value); WN.toast("Copied"); } catch (e) { box.select(); } };
       }
     });
-    // Contract forms: live totals + send
+    // Invoice forms: live totals + send
     app.querySelectorAll("form.cform").forEach((form) => {
       const id = form.dataset.id, out = form.querySelector(".cpreview"), msg = form.querySelector(".form-msg");
       let t;
@@ -398,19 +398,19 @@
           const f = await api(`/api/admin/bookings/${id}/preview`, { method: "POST", body: formBody(form) });
           out.innerHTML = `${lineRows(f.lines)}${f.hst ? `<div class="inv-row"><span>HST</span><b>${$$(f.hst)}</b></div>` : ""}
             <div class="inv-row total"><span>Total</span><b class="lime">${$$(f.grandTotal)}</b></div>
-            <div class="inv-row"><span>Deposit now · balance on the day</span><b>${$$(f.deposit)} · ${$$(f.balance)}</b></div>`;
+            <div class="inv-row"><span>Deposit · balance (on or before the event)</span><b>${$$(f.deposit)} · ${$$(f.balance)}</b></div>`;
         } catch (err) { out.textContent = err.message; }
       }, 250); };
       form.addEventListener("input", preview); preview();
       form.onsubmit = async (ev) => {
         ev.preventDefault();
         const b = list.find((x) => String(x.id) === id);
-        if (!confirm(`Send the booking contract and invoice to ${b.email}?`)) return;
+        if (!confirm(`Send the quote, invoice and booking terms to ${b.email}?`)) return;
         const btn = form.querySelector("button.btn"); btn.disabled = true;
         try {
           const r = await api(`/api/admin/bookings/${id}/send-contract`, { method: "POST", body: formBody(form) });
-          if (!r.emailed) prompt("Contract created, but email isn't set up, so it wasn't emailed. Send the client this link:", r.link);
-          else WN.toast("Contract & invoice sent");
+          if (!r.emailed) prompt("Invoice created, but email isn't set up, so it wasn't emailed. Send the client this link:", r.link);
+          else WN.toast("Quote & invoice sent");
           bookings.open = Number(id); await bookings();
         } catch (err) { msg.className = "form-msg err"; msg.textContent = err.message; btn.disabled = false; }
       };

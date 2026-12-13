@@ -21,7 +21,10 @@ const ROOT = path.join(__dirname, "..");
 const SRC = path.join(ROOT, "public");
 const OUT = path.join(ROOT, "dist-netlify");
 // Pages that only make sense with the server are left out.
-const SKIP = new Set(["admin", "vendor", "order.html", "ticket.html", "booking.html", "unsubscribe.html"]);
+const SKIP = new Set(["admin", "vendor", "order.html", "ticket.html", "booking.html", "unsubscribe.html",
+  // DJ booking lives on the separate Wild Soja site now (see npm run build:soja), as does the calculator.
+  "book.html", "wildsoja.html", "calc"]);
+const SOJA = require("../public/assets/js/booking-config.js").sojaSiteUrl.replace(/\/$/, "");
 
 function copyDir(from, to) {
   fs.mkdirSync(to, { recursive: true });
@@ -59,6 +62,13 @@ const REDIRECTS = `# Pages opened at nested addresses load their files from the 
 /blog/*    /post.html    200
 /event/*   /event.html   200
 /tickets   /events       301
+
+# DJ booking moved to the Wild Soja site.
+/book            ${SOJA}/book.html   301!
+/book.html       ${SOJA}/book.html   301!
+/wildsoja        ${SOJA}/            301!
+/wildsoja.html   ${SOJA}/            301!
+/calc/*          ${SOJA}/calc/:splat 301!
 
 ` + (API ? `
 # Everything that needs the Node server goes to it.

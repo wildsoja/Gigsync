@@ -116,7 +116,7 @@
   <section class="card">
     <h2>Deal</h2>
     <div class="f"><label>Discount (off DJ time)</label><div class="seg" id="discount"></div><div class="hint" id="discHint"></div></div>
-    <div class="f"><label for="deposit">Deposit $</label><input id="deposit" type="number" inputmode="decimal" min="0" step="10"></div>
+    <div class="f"><label for="deposit">Deposit $ <span style="font-weight:400">(blank = 50%)</span></label><input id="deposit" type="number" inputmode="decimal" min="0" step="5" placeholder="Auto"></div>
   </section>
 
   <section class="card">
@@ -145,11 +145,11 @@
 <script>
 (function () {
   const C = window.WN_CONFIG, P = window.WNPricing, $ = (id) => document.getElementById(id);
-  const KEY = "soja-gigcalc-v1";
+  const KEY = "soja-gigcalc-v2";
   const fmt = (n) => "$" + Number(n || 0).toLocaleString("en-CA", { maximumFractionDigits: 2 });
   const HOME = C.travel.cities.find((c) => c.km === 0).name;
   const defaults = () => ({ type: "private", hours: C.defaultHours, rate: "", city: HOME, travel: "", guests: 80, venueSound: false, mics: 0, extras: [],
-    adjLabel: "", adjAmount: "", discount: 0, deposit: C.deposit, client: "", date: "", msgEdited: false });
+    adjLabel: "", adjAmount: "", discount: 0, deposit: "", client: "", date: "", msgEdited: false });
   let s = defaults();
   try { Object.assign(s, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
 
@@ -178,22 +178,24 @@
     const t = C.eventTypes[s.type].label.toLowerCase();
     const when = s.date ? " on " + new Date(s.date + "T12:00:00").toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric" }) : "";
     return `Hi${s.client ? " " + s.client : ""}! For your ${t}${when}, ${q.hours} hours of DJ${q.travel && (q.travel.charge || s.travel) ? " including travel" : ""} comes to $${q.total}` +
-      `${q.discount ? ` (that includes ${q.discountPct}% off)` : ""}. To lock in the date, send a $${deposit} deposit by Interac e-Transfer to ${C.bookingEmail}. - Wild Soja`;
+      `${q.discount ? ` (that includes ${q.discountPct}% off)` : ""}. To lock in the date, send a $${deposit} deposit by Interac e-Transfer to ${C.bookingEmail}. Sending the deposit means you agree to the booking terms, and the balance is due on or before the event date. - Wild Soja`;
   }
   function update() {
     // reflect state in the controls
     $("type").value = s.type; $("hours").textContent = s.hours; $("city").value = s.city;
     $("rate").placeholder = typeRate(); if (document.activeElement !== $("rate")) $("rate").value = s.rate;
     if (document.activeElement !== $("travel")) $("travel").value = s.travel;
-    $("venueSound").checked = s.venueSound; $("deposit").value = s.deposit;
+    $("venueSound").checked = s.venueSound; if (document.activeElement !== $("deposit")) $("deposit").value = s.deposit;
     for (const [el, key] of [["guests", "guests"], ["mics", "mics"], ["discount", "discount"]])
       $(el).querySelectorAll("button").forEach((b) => b.classList.toggle("on", String(b.dataset.v) === String(s[key])));
     document.querySelectorAll("[data-extra]").forEach((i) => (i.checked = s.extras.includes(i.dataset.extra)));
     ["adjLabel", "adjAmount", "client", "date"].forEach((k) => { if (document.activeElement !== $(k)) $(k).value = s[k]; });
 
     const q = quote();
-    const deposit = Math.min(Number(s.deposit) || 0, q.total);
-    $("tTotal").textContent = fmt(q.total);
+    const deposit = s.deposit === "" || s.deposit == null ? q.deposit : Math.min(Number(s.deposit) || 0, q.total);
+    $("deposit").placeholder = `Auto: $${q.deposit}`;
+    if (q.customType) { $("tTotal").textContent = "Set a rate"; }
+    else $("tTotal").textContent = fmt(q.total);
     $("tDep").textContent = fmt(deposit); $("tBal").textContent = fmt(q.total - deposit);
     const djNet = q.rate ? (q.hours * q.rate - q.discount) / q.hours : 0;
     $("tRate").textContent = q.rate ? `DJ time ${fmt(Math.round(djNet * 100) / 100)}/hr` : "";

@@ -1,30 +1,36 @@
 /* ============================================================
-   WILD SOJA: DJ BOOKING SETTINGS
-   Clients never see prices. These numbers are used to work out the
-   suggested quote you see in /admin for each booking request.
+   WILD SOJA: DJ BOOKING & PRICING SETTINGS
+   Used by the Wild Soja site (packages, booking form, estimate),
+   the phone gig calculator and the admin dashboard. Change a number
+   here and every one of them updates.
    ============================================================ */
 (typeof window !== "undefined" ? window : globalThis).WN_CONFIG = {
   brand: {
     djName: "Wild Soja",
-    company: "Wild Nation",
+    company: "Wild Nation Entertainment",
     email: "bookings.soja@gmail.com",
     phone: "+1 (365) 366-7490",
-    instagram: "wld.ntn",
+    instagram: "wild.soja",
     homeBase: "Hamilton",
   },
+
+  /* Web address of the Wild Soja booking site (used for "Book Wild Soja" links on the Wild Nation
+     site and the Booking Terms link on invoices). Change it once your Netlify site / domain is set. */
+  sojaSiteUrl: "https://wildsoja.netlify.app",
 
   formEndpoint: "/api/bookings",
   currency: "CAD",
 
   /* Booking requests are emailed here, and deposits go here by Interac e-Transfer. */
   bookingEmail: "bookings.soja@gmail.com",
-  deposit: 100,            // $ deposit to lock in a date (e-Transfer to bookingEmail)
+  depositPercent: 50,      // % of the total, by e-Transfer. Sending it = agreeing to the Booking Terms (no signature).
+  replyTime: "24–48 hours",
 
   /* Booking contract & invoice. These fill in the terms clients agree to (see lib/contract.js). */
   contract: {
-    businessName: "Wild Nation Events (DJ Wild Soja)",
+    businessName: "Wild Nation Entertainment (DJ Wild Soja)",
     city: "Hamilton, Ontario",
-    balanceDue: "on the day of the event, before the performance starts",
+    balanceDue: "on or before the event date",
     cancelFullBalanceDays: 14,   // cancelling within this many days: 50% of the remaining balance is owed
     rescheduleNoticeDays: 14,    // date changes requested at least this far ahead keep the deposit (once)
     rescheduleWithinMonths: 12,  // the new date must be within this many months
@@ -40,7 +46,7 @@
   showEstimate: "after",
 
   /* ---- DJ rate ---- */
-  hourlyRate: 100,         // default $ per hour; each event type below can set its own `rate`
+  hourlyRate: 100,         // $ per hour (extra hours are charged at this rate too); event types below can set a higher `rate`
   floorRate: 75,           // discounts never take DJ time below this $ per hour
   defaultHours: 4,
   minimumHours: 2,
@@ -112,22 +118,35 @@
     ],
   },
 
-  /* Rate per event type.
+  /* Rate per event type (no `rate` = hourlyRate).
      rate        $ per hour of DJ time
      extra       flat add-on with its own label (e.g. wedding planning)
      noReferral  referral discount doesn't apply (paid club events)
      custom      no estimate: you build the quote yourself */
   eventTypes: {
     wedding: { label: "Wedding", rate: 125, extra: 150, extraLabel: "Wedding planning, timeline & MC prep" },
-    birthday: { label: "Birthday party", rate: 90 },
-    private: { label: "Private / house party", rate: 90 },
-    corporate: { label: "Corporate event", rate: 125 },
-    club: { label: "Club, bar or lounge", rate: 100, noReferral: true },
-    school: { label: "School, prom or formal", rate: 110 },
-    community: { label: "Church or community event", rate: 90 },
+    birthday: { label: "Birthday party" },
+    school: { label: "Graduation, prom or formal", rate: 110 },
+    community: { label: "Church or cultural event" },
+    corporate: { label: "Corporate or staff party", rate: 125 },
+    club: { label: "Club or lounge night", noReferral: true },
+    private: { label: "Private / house party" },
     festival: { label: "Festival or concert", rate: 125 },
-    production: { label: "Full event sound & entertainment", custom: true },
-    other: { label: "Something else", rate: 100 },
+    production: { label: "Full event production (sound for the whole event)", custom: true },
+    other: { label: "Something else" },
+  },
+
+  /* ---- Packages (shown side by side on the Wild Soja site) ----
+     Each is DJ time + speakers sized to the crowd, plus the extras listed.
+     "Starting at" = 4 hours at hourlyRate + those extras. Extra hours: hourlyRate per hour. */
+  packages: {
+    basic: { label: "Basic", tagline: "DJ + sound", extras: [],
+      includes: ["Wild Soja on the decks", "Speakers sized to your crowd", "Music planned with you", "4 hours"] },
+    party: { label: "Party", tagline: "DJ, sound, lighting & MC", extras: ["Lighting", "MC / hype man"], popular: true,
+      includes: ["Everything in Basic", "Dance floor lighting", "MC / hype man on the mic", "4 hours"] },
+    full: { label: "Full Experience", tagline: "Everything + promo flyer", extras: ["Lighting", "MC / hype man", "Flyer & promo design"],
+      includes: ["Everything in Party", "Custom promo flyer for your event", "Priority planning call", "4 hours"] },
+    rental: { label: "Sound rental only", tagline: "Speakers & mics, no DJ", custom: true, hidden: true },
   },
 
   /* Microphones: the client picks how many. */
@@ -137,10 +156,14 @@
     { count: 2, label: "2 microphones", price: 50 },
   ],
 
-  /* Extras the client can tick. */
+  /* Add-ons the client can tick (packages include some of these automatically). */
   extras: [
     { name: "Lighting", price: 50 },
-    { name: "MC / hosting", price: 50 },
+    { name: "MC / hype man", price: 50 },
+    { name: "Flyer & promo design", price: 75 },
   ],
+
+  /* Shown as "coming soon" on the site. */
+  comingSoon: ["Event recap videos", "Photo booth", "More DJs on the roster"],
 };
 if (typeof module !== "undefined") module.exports = globalThis.WN_CONFIG || window.WN_CONFIG;

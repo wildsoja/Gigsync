@@ -486,11 +486,11 @@ app.get("/api/admin/bookings", (req, res) => res.json(q.all(`SELECT * FROM booki
   .map((b) => ({ ...b, data: JSON.parse(b.data), final: b.final ? JSON.parse(b.final) : null, link: b.token ? `${baseUrl(req)}/booking/${b.ref}?k=${b.token}` : null }))));
 
 // ---- DJ booking contract & invoice ----
-const BOOKING_STATUSES = ["new", "quoted", "contract_sent", "signed", "confirmed", "paid", "declined", "cancelled"];
+const BOOKING_STATUSES = ["new", "quoted", "contract_sent", "confirmed", "paid", "declined", "cancelled"];
 const bookingLink = (req, b) => `${baseUrl(req)}/booking/${b.ref}?k=${b.token}`;
 function fmtEventDate(d) { return d ? new Date(d + "T12:00:00").toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "Date TBC"; }
 function fmtTime(t) { if (!t) return ""; const [h, m] = t.split(":").map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" }); }
-const loadFinal = (b) => ({ ...JSON.parse(b.final), depositPaidAt: b.deposit_paid_at, paidAt: b.paid_at, signedAt: b.signed_at });
+const loadFinal = (b) => ({ ...JSON.parse(b.final), depositPaidAt: b.deposit_paid_at, paidAt: b.paid_at });
 
 // Preview or send: build the final invoice from the request + your adjustments.
 function buildFinal(b, body) {
@@ -502,7 +502,7 @@ function buildFinal(b, body) {
     adjustments: (Array.isArray(o.adjustments) ? o.adjustments : []).slice(0, 10).map((a) => ({ label: clean(a.label, 80), amount: Number(a.amount) || 0 })) };
   const qt = Pricing.calculate(BOOKING, v);
   if (qt.customType) throw new T.OrderError("Set an hourly rate for this custom booking first");
-  const deposit = Math.min(qt.grandTotal, Math.max(0, o.deposit === "" || o.deposit == null ? BOOKING.deposit : Number(o.deposit)));
+  const deposit = Math.min(qt.grandTotal, Math.max(0, o.deposit === "" || o.deposit == null ? Pricing.depositFor(BOOKING, qt.grandTotal) : Number(o.deposit)));
   const endTime = clean(o.endTime, 5);
   const f = {
     lines: qt.lines, total: qt.total, hst: qt.hst, grandTotal: qt.grandTotal, deposit, balance: Math.round((qt.grandTotal - deposit) * 100) / 100,
@@ -526,9 +526,9 @@ app.post("/api/admin/bookings/:id/send-contract", wrap(async (req, res) => {
   if (!b) return res.status(404).json({ error: "Not found" });
   let f;
   try { f = buildFinal(b, req.body); } catch (e) { if (e instanceof T.OrderError) return res.status(400).json({ error: e.message }); throw e; }
-  if (b.signed_at) return res.status(400).json({ error: "This contract is already signed. Cancel it and create a new booking to change the terms." });
+  if (b.deposit_paid_at) return res.status(400).json({ error: "The deposit is already in, so this booking is locked. Cancel it and create a new one to change the terms." });
   f.invoiceNo = b.invoice_no || contract.nextInvoiceNo();
-  f.terms = contract.terms(f); // frozen: the client signs exactly this text
+  f.terms = contract.terms(f); // frozen: the client agrees to exactly this text by sending the deposit
   f.issuedAt = new Date().toISOString();
   const token = b.token || contract.newToken();
   q.run(`UPDATE bookings SET final=?, invoice_no=?, token=?, contract_sent_at=datetime('now'), status='contract_sent', estimate_cents=? WHERE id=?`,
@@ -563,25 +563,10 @@ app.get("/api/booking/:ref", (req, res) => {
   if (!b || !b.final) return res.status(404).json({ error: "Booking not found" });
   const f = loadFinal(b);
   res.json({ ref: b.ref, name: b.name, email: b.email, phone: b.phone, eventType: b.event_type, status: b.status, final: f,
-    signedName: b.signed_name, signedAt: b.signed_at, depositPaidAt: b.deposit_paid_at, paidAt: b.paid_at,
+    depositPaidAt: b.deposit_paid_at, paidAt: b.paid_at, termsUrl: BOOKING.sojaSiteUrl ? BOOKING.sojaSiteUrl.replace(/\/$/, "") + "/terms.html" : "",
     business: { name: BOOKING.contract.businessName, email: BOOKING.bookingEmail, phone: BOOKING.brand.phone, city: BOOKING.contract.city, hst: BOOKING.contract.hst } });
 });
-app.post("/api/booking/:ref/sign", wrap(async (req, res) => {
-  const b = bookingForToken(req.params.ref, (req.body || {}).k);
-  if (!b || !b.final) return res.status(404).json({ error: "Booking not found" });
-  if (b.signed_at) return res.json({ ok: true, already: true });
-  const name = clean((req.body || {}).name, 120);
-  if (name.length < 2 || !(req.body || {}).agree) return res.status(400).json({ error: "Type your full name and tick the box to accept" });
-  if (["cancelled", "declined"].includes(b.status)) return res.status(400).json({ error: "This booking is no longer active. Please contact us." });
-  q.run(`UPDATE bookings SET signed_at=datetime('now'), signed_name=?, signed_ip=?, status=CASE WHEN deposit_paid_at IS NULL THEN 'signed' ELSE status END WHERE id=?`,
-    name, req.ip, b.id);
-  const fresh = q.get(`SELECT * FROM bookings WHERE id=?`, b.id), f = loadFinal(fresh), link = bookingLink(req, fresh);
-  mail.send({ to: b.email, replyTo: mail.bookingsInbox(), ...contract.signedEmail(fresh, f, link, baseUrl(req)) });
-  mail.notifyOwner(`✍️ Contract signed: ${b.name}, ${b.event_type} (${f.invoiceNo})`,
-    `${name} accepted the contract for ${f.dateText}.\nTotal ${contract.money(f.grandTotal)}, deposit ${contract.money(f.deposit)} ${fresh.deposit_paid_at ? "received" : "not received yet: watch for the e-Transfer"}.\n${link}`,
-    { to: mail.bookingsInbox() });
-  res.json({ ok: true });
-}));
+// No signing step: the client agrees to the Booking Terms by sending the deposit.
 
 app.put("/api/admin/bookings/:id", (req, res) => {
   const s = (req.body || {}).status;

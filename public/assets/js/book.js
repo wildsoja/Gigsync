@@ -9,7 +9,7 @@
   $("guests").insertAdjacentHTML("beforeend", C.guestRanges.map((g) => `<option value="${g.value}">${g.label}</option>`).join(""));
   $("mics").innerHTML = C.mics.map((m) => `<option value="${m.count}">${m.label}</option>`).join("");
   document.querySelectorAll(".bkEmail").forEach((el) => { el.textContent = C.bookingEmail; if (el.href) el.href = "mailto:" + C.bookingEmail; });
-  if ($("depAmt")) $("depAmt").textContent = "$" + C.deposit;
+  if ($("depAmt")) $("depAmt").textContent = (C.depositPercent || 50) + "%";
 
   // Rough estimate once the key details are in. The final price comes from Wild Soja.
   function updateEstimate() {

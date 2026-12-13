@@ -9,8 +9,19 @@ window.WN = (function () {
       ["Snapchat", "https://www.snapchat.com/add/wldntn", '<path d="M12 3c3 0 5 2.2 5 5v2.5l1.8-.6c.6 0 .9.7.4 1.1l-2 1.2c.6 1.8 2 3 3.8 3.6-.2.8-1.4 1.1-2.6 1.3l-.4 1.4-2-.2c-1 .1-2 1.7-4 1.7s-3-1.6-4-1.7l-2 .2-.4-1.4c-1.2-.2-2.4-.5-2.6-1.3 1.8-.6 3.2-1.8 3.8-3.6l-2-1.2c-.5-.4-.2-1.1.4-1.1l1.8.6V8c0-2.8 2-5 5-5z"/>'],
       ["X", "https://twitter.com/wld_ntn", '<path d="M4 4l16 16M20 4L4 20"/>'],
     ],
+    // The Wild Soja booking site (DJ bookings live there now). Change once your address is set.
+    sojaUrl: "https://wildsoja.netlify.app",
   };
   const page = document.body.dataset.page || "";
+
+  // DJ booking moved to the Wild Soja site: send "/book" and "/wildsoja" links there.
+  const SOJA = BRAND.sojaUrl.replace(/\/$/, "");
+  function sojaLinks(root) {
+    root.querySelectorAll('a[href="/wildsoja"], a[href^="/book"]').forEach((a) => {
+      const h = a.getAttribute("href");
+      a.href = h === "/wildsoja" ? SOJA + "/" : SOJA + "/book.html" + (h.split("?")[1] ? "?" + h.split("?")[1].replace(/^type=/, "eventType=") : "");
+    });
+  }
 
   /* ---- Preview mode: the page was opened straight from disk (double-clicked) ----
      There's no server, so site links point at the .html files, read-only data comes
@@ -139,7 +150,7 @@ window.WN = (function () {
         <div class="footer-links"><b style="margin-bottom:6px">Explore</b><a href="/events">Events</a><a href="/blog">Blog</a><a href="/wildsoja">DJ Wild Soja</a><a href="/book">Book a DJ</a></div>
         <div class="footer-links"><b style="margin-bottom:6px">Contact</b><a href="mailto:${BRAND.email}">${BRAND.email}</a><a href="mailto:bookings.soja@gmail.com">DJ bookings: bookings.soja@gmail.com</a><a href="tel:${BRAND.tel}">${BRAND.phone}</a><a href="/contact">Send a message</a></div>
       </div>
-      <small>© ${new Date().getFullYear()} Wild Nation Events. All rights reserved.</small></div>`;
+      <small>© ${new Date().getFullYear()} Wild Nation Entertainment. All rights reserved.</small></div>`;
     document.body.append(f);
   }
 
@@ -148,6 +159,7 @@ window.WN = (function () {
   }), { threshold: 0.12 }) : null;
   const reveal = (root = document) => root.querySelectorAll(".reveal:not(.in)").forEach((el) => io ? io.observe(el) : el.classList.add("in"));
   reveal();
+  sojaLinks(document);
 
   let currency = "CAD";
   const money = (cents, cur) => new Intl.NumberFormat("en-CA", { style: "currency", currency: cur || currency, maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);

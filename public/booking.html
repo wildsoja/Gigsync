@@ -28,12 +28,11 @@
   .status-bar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0}
   .status-bar span{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:7px 11px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted)}
   .status-bar span.on{background:var(--lime);border-color:var(--lime);color:#000}
-  .sigline{font-family:"Brush Script MT","Segoe Script",cursive;font-size:34px;color:var(--text)}
   @media print{
     body{background:#fff !important;color:#000 !important}
     .doc-card{border:1px solid #bbb;background:#fff;color:#000;break-inside:avoid-page}
     .terms li,.inv td,.meta-grid small,.muted{color:#222 !important}
-    .terms li b,.sigline,.doc h2,.doc h1{color:#000 !important}
+    .terms li b,.doc h2,.doc h1{color:#000 !important}
     .lime{color:#000 !important}
     .no-print,.nav,.footer{display:none !important}
     .center-page{padding-top:10px}
@@ -55,12 +54,12 @@
     catch (e) { root.innerHTML = '<div class="empty-state"><h3>Booking not found</h3><p>Check the link in your email, or contact bookings.soja@gmail.com.</p></div>'; return; }
     const f = d.final, first = esc(String(d.name).split(/\s+/)[0]);
     document.title = `Booking ${f.invoiceNo} | Wild Soja`;
-    const steps = [["Contract", !!d.signedAt], ["Deposit", !!d.depositPaidAt], ["Paid in full", !!d.paidAt]];
+    const steps = [["Quote sent", true], ["Deposit", !!d.depositPaidAt], ["Paid in full", !!d.paidAt]];
     root.innerHTML = `
       <div class="order-head" style="text-align:left;max-width:none;margin-bottom:26px">
         <span class="eyebrow">Wild Soja · ${esc(f.invoiceNo)}</span>
-        <h1 class="display h-md" style="margin:12px 0 8px">${d.signedAt ? (d.depositPaidAt ? "You're booked!" : "Signed. One last step") : "Your booking contract"}</h1>
-        <p class="muted" style="margin:0">${d.signedAt ? (d.depositPaidAt ? `Thanks ${first}, your date is locked in.` : `Thanks ${first}! Send your deposit to lock in the date.`) : `Hi ${first}, please review your booking below, then accept the agreement at the bottom.`}</p>
+        <h1 class="display h-md" style="margin:12px 0 8px">${d.paidAt ? "All paid. See you there!" : d.depositPaidAt ? "You're booked!" : "Your quote & invoice"}</h1>
+        <p class="muted" style="margin:0">${d.depositPaidAt ? `Thanks ${first}, your date is locked in.` : `Hi ${first}, here's everything for your event. Send the deposit to lock in your date.`}</p>
         <div class="status-bar">${steps.map(([l, on]) => `<span class="${on ? "on" : ""}">${on ? "✓ " : ""}${l}</span>`).join("")}</div>
         <p class="no-print" style="margin-top:18px"><button class="btn ghost sm" onclick="print()">Save as PDF / print</button></p>
       </div>
@@ -87,38 +86,26 @@
           ${f.hst ? `<tr><td>HST (${d.business.hst.rate}%)</td><td>${$$(f.hst)}</td></tr>` : ""}
           <tr class="total"><td>Total</td><td>${$$(f.grandTotal)}</td></tr>
           <tr class="sub"><td>Deposit ${d.depositPaidAt ? "(received ✓)" : "(due now)"}</td><td>${$$(f.deposit)}</td></tr>
-          <tr class="sub"><td>Balance ${d.paidAt ? "(paid ✓)" : "(due on the day of the event)"}</td><td>${$$(f.balance)}</td></tr>
+          <tr class="sub"><td>Balance ${d.paidAt ? "(paid ✓)" : "(due on or before the event date)"}</td><td>${$$(f.balance)}</td></tr>
         </table>
       </section>
 
       ${!d.depositPaidAt ? `<section class="doc-card pay">
         <h2>How to pay your deposit</h2>
-        <p style="margin:0">Send <b>${$$(f.deposit)}</b> by <b>Interac e-Transfer</b> to <b class="lime">${esc(d.business.email)}</b> and put <b>${esc(f.invoiceNo)}</b> in the message. Your date is held once the deposit arrives and the agreement is accepted. You'll get a receipt by email.</p>
+        <p style="margin:0">Send <b>${$$(f.deposit)}</b> by <b>Interac e-Transfer</b> to <b class="lime">${esc(d.business.email)}</b> and put <b>${esc(f.invoiceNo)}</b> in the message. Your date is held once the deposit arrives, and you'll get a receipt by email. <b>There's nothing to sign:</b> sending the deposit means you agree to the booking terms below.</p>
       </section>` : ""}
 
       <section class="doc-card terms">
-        <h2>Terms & conditions</h2>
+        <h2>Booking terms</h2>
         <ol>${f.terms.map(([t, body]) => `<li><b>${esc(t)}</b>${esc(body)}</li>`).join("")}</ol>
       </section>
 
-      <section class="doc-card" id="sign">
+      <section class="doc-card">
         <h2>Agreement</h2>
-        ${d.signedAt ? `<p class="muted" style="margin:0 0 6px">Accepted electronically by</p><div class="sigline">${esc(d.signedName)}</div>
-          <p class="muted" style="margin:6px 0 0">${esc(when(d.signedAt))} · ${esc(d.email)}</p>`
-        : `<form id="sf" novalidate>
-            <p style="margin:0 0 14px">By typing your full name and accepting, you agree to the booking details, invoice and terms above.</p>
-            <div class="field"><label for="sname">Your full name</label><input id="sname" autocomplete="name" placeholder="${esc(d.name)}" required></div>
-            <label class="optin" style="margin:0 0 16px"><input type="checkbox" id="agree"> I have read and agree to the Wild Soja booking terms and conditions.</label>
-            <button class="btn lg">Accept & sign</button><div class="form-msg err" id="serr"></div>
-          </form>`}
+        <p style="margin:0">${d.depositPaidAt ? `Deposit received ${esc(when(d.depositPaidAt))}. By sending it, ${esc(d.name)} agreed to the booking details, invoice and terms above.`
+          : "No signature needed. Sending the deposit means you agree to the booking details, invoice and terms above."}
+          ${d.termsUrl ? `<br><a class="lime" href="${esc(d.termsUrl)}" target="_blank" rel="noopener">Booking terms online</a>` : ""}</p>
       </section>`;
-    const sf = document.getElementById("sf");
-    if (sf) sf.onsubmit = async (e) => {
-      e.preventDefault();
-      const btn = sf.querySelector("button"); btn.disabled = true;
-      try { await WN.api(`/api/booking/${encodeURIComponent(ref)}/sign`, { method: "POST", body: { k, name: document.getElementById("sname").value, agree: document.getElementById("agree").checked } }); await load(); scrollTo({ top: 0, behavior: "smooth" }); }
-      catch (err) { document.getElementById("serr").textContent = err.message; btn.disabled = false; }
-    };
   }
   load();
 })();

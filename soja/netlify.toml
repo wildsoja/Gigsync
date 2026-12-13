@@ -1,0 +1,8 @@
+# For a Git-connected Netlify site for Wild Soja: set the site's "Base directory" to  soja
+# (Site configuration → Build & deploy). Not needed for drag-and-drop deploys.
+[build]
+  command = "node ../scripts/build-soja.js"
+  publish = "../dist-soja"
+
+[build.environment]
+  NODE_VERSION = "22"

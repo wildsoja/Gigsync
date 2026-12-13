@@ -89,16 +89,24 @@ test("order page needs the secret key; admin API needs sign-in", async () => {
   assert.equal((await fetch(base + "/api/admin/summary", { headers: { cookie } })).status, 200);
 });
 
-test("DJ quote: rates by event type, travel, minimums, crowd, referral %", async () => {
+test("DJ quote: packages, rates by event type, travel, minimums, crowd, referral %, 50% deposit", async () => {
   const C = require("../public/assets/js/booking-config.js"), P = require("../public/assets/js/pricing.js");
   const H = "Hamilton (incl. Stoney Creek, Ancaster, Dundas, Waterdown)";
   const quote = (type, city, extra = {}) => P.calculate(C, { type, hours: 4, city, ...extra });
-  // rates per event type
-  assert.equal(quote("private", H).total, 360);           // $90/hr home events
-  assert.equal(quote("club", H).total, 400);              // $100/hr paid events
-  assert.equal(quote("corporate", H).total, 500);         // $125/hr
-  assert.equal(quote("wedding", H, { hours: 6 }).total, 900); // $125/hr + $150 planning
-  assert.equal(quote("production", H).customType, true);  // custom quote
+  // packages: "starting at" prices and what they include
+  assert.deepEqual(["basic", "party", "full"].map((k) => P.packageFrom(C, k)), [400, 500, 575]);
+  assert.equal(quote("birthday", H, { package: "party" }).total, 500);
+  assert.equal(quote("birthday", H, { package: "full" }).total, 575);
+  assert.equal(quote("birthday", H, { package: "full", extras: ["Lighting"] }).total, 575, "package extras aren't charged twice");
+  assert.equal(quote("birthday", H, { package: "rental" }).customType, true, "sound rental is a custom quote");
+  // rates per event type ($100/hr base; some types higher)
+  assert.equal(quote("private", H).total, 400);
+  assert.equal(quote("club", H).total, 400);
+  assert.equal(quote("corporate", H).total, 500);
+  assert.equal(quote("wedding", H, { hours: 6 }).total, 900);
+  assert.equal(quote("production", H).customType, true);
+  // extra hours at $100/hr
+  assert.equal(quote("birthday", H, { hours: 6 }).total, 600);
   // travel
   assert.equal(quote("private", "St. Catharines").travel.charge, 25);
   assert.equal(quote("private", "Toronto: Downtown / Midtown").travel.charge, 50);
@@ -106,53 +114,62 @@ test("DJ quote: rates by event type, travel, minimums, crowd, referral %", async
   // minimums
   assert.equal(quote("private", H, { hours: 2 }).total, 200);
   assert.equal(quote("private", "St. Catharines", { hours: 2 }).total, 250);
-  assert.equal(quote("club", "Toronto: Downtown / Midtown", { hours: 2 }).total, 250);
-  // referral: 15% off DJ time in $5 steps, never below $75/hr or the minimum; no referral discount on club gigs
-  assert.equal(quote("private", H, { referral: "Kemi" }).total, 310);
+  // referral: 15% off DJ time in $5 steps, never below $75/hr or the minimum; none on club nights
+  assert.equal(quote("private", H, { referral: "Kemi" }).total, 340);
   assert.equal(quote("wedding", H, { hours: 6, referral: "Kemi" }).total, 790);
   assert.equal(quote("club", H, { referral: "Kemi" }).total, 400);
   assert.equal(quote("private", H, { hours: 2, referral: "x" }).total, 200);
   assert.equal(quote("private", H, { discountPct: 25 }).total, 300, "capped at $75/hr");
-  assert.equal(quote("birthday", H, { rate: 100, discountPct: 25 }).total, 300);
-  // crowd decides the speakers; venue sound skips it; more equipment, more money
+  // crowd decides the speakers; venue sound skips it; more gear, more money
   assert.equal(quote("club", H, { guests: 150 }).total, 450);
   assert.equal(quote("club", H, { guests: 250 }).total, 500);
   assert.equal(quote("club", H, { guests: 150, venueSound: "yes" }).total, 400);
   assert.equal(quote("club", H, { extras: ["Lighting"], mics: 1 }).total, 475);
   assert.equal(quote("club", H, { mics: 2 }).total, 450);
+  // 50% deposit, rounded to $5
+  assert.equal(quote("birthday", H, { package: "full" }).deposit, 290);
+  assert.equal(quote("birthday", H).deposit, 200);
 
   const r = await post("/api/bookings", { name: "X Client", email: "x@x.co", phone: "905", type: "private", hours: "4", city: "St. Catharines", guests: "80", date: "2099-03-03", referral: "Kemi" });
   assert.equal(r.status, 200);
-  const b = q.get(`SELECT estimate_cents, data FROM bookings ORDER BY id DESC LIMIT 1`);
-  assert.equal(b.estimate_cents, 33500); // 360 + 25 travel − 50 referral
+  const b = q.get(`SELECT estimate_cents FROM bookings ORDER BY id DESC LIMIT 1`);
+  assert.equal(b.estimate_cents, 36500); // 400 + 25 travel − 60 referral
 });
 
-test("booking contract: send, client signs, deposit, paid in full", async () => {
+test("booking invoice: no signature, 50% deposit confirms, then paid in full", async () => {
   const cookie = (await post("/api/admin/login", { password: "pw" })).headers.get("set-cookie").split(";")[0];
   const b = q.get(`SELECT * FROM bookings ORDER BY id DESC LIMIT 1`);
-  let r = await post(`/api/admin/bookings/${b.id}/preview`, { hours: 4, rate: 90, discountPct: 15, deposit: 100, adjustments: [{ label: "Ceremony audio", amount: 50 }] }, { cookie });
-  const pv = await r.json();
+  const body = { hours: 4, rate: 90, discountPct: 15, adjustments: [{ label: "Ceremony audio", amount: 50 }] };
+  const pv = await (await post(`/api/admin/bookings/${b.id}/preview`, body, { cookie })).json();
   assert.equal(pv.grandTotal, 385); // 360 + 25 travel + 50 ceremony − 50 discount
-  assert.equal(pv.balance, 285);
-  r = await post(`/api/admin/bookings/${b.id}/send-contract`, { hours: 4, rate: 90, discountPct: 15, deposit: 100, endTime: "23:00", adjustments: [{ label: "Ceremony audio", amount: 50 }] }, { cookie });
-  const sent = await r.json();
+  assert.equal(pv.deposit, 195);    // 50%, rounded to $5
+  assert.equal(pv.balance, 190);
+  const sent = await (await post(`/api/admin/bookings/${b.id}/send-contract`, { ...body, endTime: "23:00" }, { cookie })).json();
   assert.match(sent.invoiceNo, /^INV-\d{4}-\d{4}$/);
   const url = new URL(sent.link);
   const k = url.searchParams.get("k"), ref = url.pathname.split("/").pop();
   assert.equal((await fetch(`${base}/api/booking/${ref}?k=wrong`)).status, 404);
   const view = await (await fetch(`${base}/api/booking/${ref}?k=${k}`)).json();
   assert.equal(view.final.grandTotal, 385);
-  assert.ok(view.final.terms.some(([t]) => /Cancellation by the Client/.test(t)));
-  assert.ok(view.final.terms.some(([t]) => /Date or time changes/.test(t)));
-  assert.equal((await post(`/api/booking/${ref}/sign`, { k, name: "X Client" })).status, 400, "must tick agree");
-  assert.equal((await post(`/api/booking/${ref}/sign`, { k, name: "X Client", agree: true })).status, 200);
-  assert.equal(q.get(`SELECT status FROM bookings WHERE id=?`, b.id).status, "signed");
-  assert.equal((await post(`/api/admin/bookings/${b.id}/send-contract`, { rate: 50 }, { cookie })).status, 400, "signed contracts can't be changed");
+  assert.ok(/nothing to sign/i.test(view.final.terms[0][1]), "deposit = agreement, no signature");
+  assert.ok(view.final.terms.some(([t]) => /If you cancel/.test(t)) && view.final.terms.some(([t]) => /Changing the date/.test(t)));
+  assert.equal((await post(`/api/booking/${ref}/sign`, { k, name: "X", agree: true })).status, 404, "signing route is gone");
+  assert.equal(q.get(`SELECT status FROM bookings WHERE id=?`, b.id).status, "contract_sent");
   await post(`/api/admin/bookings/${b.id}/deposit-received`, {}, { cookie });
   assert.equal(q.get(`SELECT status FROM bookings WHERE id=?`, b.id).status, "confirmed");
+  assert.equal((await post(`/api/admin/bookings/${b.id}/send-contract`, { rate: 50 }, { cookie })).status, 400, "locked once the deposit is in");
   await post(`/api/admin/bookings/${b.id}/paid-in-full`, {}, { cookie });
   const done = await (await fetch(`${base}/api/booking/${ref}?k=${k}`)).json();
-  assert.equal(done.status, "paid"); assert.ok(done.paidAt && done.depositPaidAt && done.signedAt);
+  assert.equal(done.status, "paid"); assert.ok(done.paidAt && done.depositPaidAt);
+});
+
+test("public Booking Terms match the rules: 50% deposit, no signature, balance on or before the event", () => {
+  const { terms } = require("../lib/terms");
+  const text = terms().map(([h, p]) => h + " " + p).join(" ");
+  assert.match(text, /50% deposit/);
+  assert.match(text, /nothing to sign/i);
+  assert.match(text, /on or before the event date/);
+  assert.match(text, /bookings\.soja@gmail\.com/);
 });
 
 test("blog: drafts are hidden, posts need admin to create", async () => {
