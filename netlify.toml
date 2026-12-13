@@ -1,0 +1,7 @@
+# Netlify settings when the site is connected to GitHub (not needed for drag-and-drop).
+[build]
+  command = "npm run build:netlify"
+  publish = "dist-netlify"
+
+[build.environment]
+  NODE_VERSION = "22"

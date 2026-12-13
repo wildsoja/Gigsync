@@ -44,8 +44,57 @@ window.WN = (function () {
         return { ...D.posts[i], newer: strip(D.posts[i - 1]), older: strip(D.posts[i + 1]) };
       }
     }
+    if (STATIC && method === "POST") return staticPost(p, typeof opts.body === "string" ? JSON.parse(opts.body) : opts.body || {});
     throw new Error(PREVIEW_MSG);
   }
+
+  /* ---- Static mode: hosted on Netlify (or any static host) without the server ----
+     Read-only data comes from the build snapshot; booking requests, contact messages
+     and sign-ups are sent with Netlify Forms (emailed to you from the Netlify dashboard). */
+  const STATIC = !FILE && !!(window.WN_PREVIEW && window.WN_PREVIEW.static);
+  async function netlifyForm(name, fields) {
+    const body = new URLSearchParams({ "form-name": name });
+    for (const [k, v] of Object.entries(fields)) body.append(k, Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v));
+    const r = await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body.toString() });
+    if (!r.ok) throw new Error("Couldn't send right now. Please try again in a minute");
+  }
+  async function staticPost(path, b) {
+    if (b._gotcha) return { ok: true };
+    const isEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || "").trim());
+    if (path === "/api/subscribe") {
+      if (!isEmail(b.email)) throw new Error("Please enter a valid email");
+      await netlifyForm("signup", { name: b.name, email: b.email, phone: b.phone, city: b.city });
+      return { ok: true };
+    }
+    if (path === "/api/messages") {
+      if (!b.name || !isEmail(b.email) || !b.message) throw new Error("Please fill in your name, email and message");
+      await netlifyForm("contact", { name: b.name, email: b.email, subject: b.subject, message: b.message });
+      return { ok: true };
+    }
+    if (path === "/api/bookings") {
+      const C = window.WN_CONFIG, P = window.WNPricing;
+      const type = C && C.eventTypes[b.type];
+      if (!type || !b.name || !isEmail(b.email)) throw new Error("Please fill in your name, email and event type");
+      const q = P.calculate(C, b);
+      const ref = "WS-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      const guests = (C.guestRanges.find((g) => String(g.value) === String(b.guests)) || {}).label || "";
+      const quote = q.customType ? "Custom quote (full event sound)"
+        : q.lines.map((l) => `${l.label}: ${l.amount < 0 ? "-" : ""}$${Math.abs(l.amount)}`).join("\n") +
+          `\nTOTAL: $${q.total}${q.custom ? " + travel (quote it yourself)" : ""}${q.minApplied ? ` (minimum $${q.minimum} applied)` : ""}${q.discount ? ` (full price $${q.fullPrice})` : ""}`;
+      await netlifyForm("booking", {
+        ref, name: b.name, email: b.email, phone: b.phone, contactPref: b.contactPref,
+        eventType: type.label, date: b.date, startTime: b.startTime, hours: q.hours, guests, city: b.city, location: b.location,
+        venue: b.venue, venueSound: b.venueSound, mics: b.mics, extras: b.extras, referral: b.referral, notes: b.notes,
+        estimate: q.customType ? "custom" : `$${q.total}`, suggestedQuote: quote, noUpdates: b.noUpdates ? "yes" : "",
+      });
+      const estimate = C.showEstimate === "never" ? null
+        : { total: q.total, customType: !!q.customType, travelTbc: !!q.custom, discount: q.discount, discountPct: q.discountPct, hours: q.hours };
+      return { ok: true, ref, estimate };
+    }
+    if (path === "/api/orders") throw new Error("Online ticket checkout is coming soon. To get tickets now, email wildnationgta@gmail.com or DM @wld.ntn on Instagram");
+    throw new Error("Not available on this version of the site");
+  }
+
   if (FILE) {
     // Rewrite site links (including ones added later, like event cards) as they're clicked.
     document.addEventListener("click", (e) => {
@@ -104,7 +153,7 @@ window.WN = (function () {
   const money = (cents, cur) => new Intl.NumberFormat("en-CA", { style: "currency", currency: cur || currency, maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   async function api(url, opts = {}) {
-    if (FILE) return previewApi(url, opts);
+    if (FILE || STATIC) return previewApi(url, opts);
     const r = await fetch(url, { ...opts, headers: { "Content-Type": "application/json", ...(opts.headers || {}) }, body: opts.body && typeof opts.body !== "string" ? JSON.stringify(opts.body) : opts.body });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || "Something went wrong");

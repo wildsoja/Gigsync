@@ -41,6 +41,33 @@ Website, DJ booking quotes and a built-in ticketing system for **Wild Nation Eve
 - CASL also asks for a mailing address in marketing emails: set `BUSINESS_ADDRESS` and it's added to the footer.
 - **Volume:** Gmail allows about 500 emails a day. For a bigger list, use an email provider such as Brevo, Resend or Amazon SES (just change the SMTP settings).
 
+## Netlify
+
+`npm run build:netlify` builds the site as plain files in **`dist-netlify/`**, ready for Netlify.
+
+**Works on Netlify by itself:** every page, the blog and past events, the DJ booking form (with the estimate after sending), the contact form, mailing-list sign-ups and the phone gig calculator. Forms go through **Netlify Forms**, so there's no server to run.
+
+**Deploy (drag and drop):**
+1. Go to **app.netlify.com** → your site → **Deploys**, and drag the **`dist-netlify`** folder onto the page (or use app.netlify.com/drop for a new site).
+2. **Turn on forms (once):** Site configuration → **Forms** → **Enable form detection**, then deploy again.
+3. **Get emails:** Forms → **Form notifications** → **Add notification → Email notification**. Add one for the **booking** form to `bookings.soja@gmail.com`, and for **contact** and **signup** to `wildnationgta@gmail.com`. Booking emails include the suggested quote.
+4. Submissions are also listed under **Forms** in Netlify (free plan: 100 a month).
+
+Or connect the GitHub repo to Netlify: `netlify.toml` already tells it to run the build and publish `dist-netlify`.
+
+**Not on Netlify alone:** ticket checkout, the door scanner, booking contracts and `/admin` need the Node server and its database. Event pages say "Online tickets are coming soon" with your email and Instagram. When you're ready, host the server (e.g. Render, see below) and rebuild with its address:
+`API_URL=https://your-server.onrender.com npm run build:netlify`. Netlify then forwards those parts to the server and everything works under your Netlify address.
+
+**Events and blog on the Netlify site** come from a snapshot taken at build time. The "Sample Night" demo event is left out (`INCLUDE_SAMPLE=1` keeps it). To publish your own events or posts, run the site locally, add them in `/admin`, then build with `DATA_DIR=./data npm run build:netlify`.
+
+## Gig calculator (phone app)
+
+Open **`/calc/`** on your site (e.g. `https://yoursite.netlify.app/calc/`) on your phone, then:
+- **iPhone (Safari):** Share button → **Add to Home Screen**
+- **Android (Chrome):** ⋮ menu → **Add to Home screen** / **Install app**
+
+It opens like an app and works offline after the first visit. Pick event type, hours, city, guests, mics, extras and discount, and it shows the total, deposit, balance and your effective $/hr, using the same settings as the website (`booking-config.js`). It warns you if a rate goes below $75/hr. Add the client's name and date, then tap **Text quote**, **Copy** or **Share**. It isn't linked from the site and is hidden from search engines.
+
 ## Run it locally
 
 Requires Node.js 22.13+.

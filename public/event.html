@@ -85,8 +85,10 @@
   let banner = "";
   if (ev.status === "cancelled") banner = '<div class="banner" style="margin-bottom:24px">This event has been cancelled.</div>';
   else if (params.get("cancelled")) banner = '<div class="banner" style="margin-bottom:24px">Checkout was cancelled. Your tickets weren\'t charged. You can try again below.</div>';
+  else if (cfg.ticketsOffline) banner = '<div class="banner" style="margin-bottom:24px"><b>Online tickets are coming soon.</b> To get tickets now, email <a class="lime" href="mailto:wildnationgta@gmail.com">wildnationgta@gmail.com</a> or DM <a class="lime" href="https://www.instagram.com/wld.ntn/" target="_blank" rel="noopener">@wld.ntn</a>.</div>';
   else if (cfg.demo) banner = '<div class="banner" style="margin-bottom:24px"><b>Test mode:</b> payments aren\'t connected yet, so checkout issues real tickets without charging. Connect Stripe before going live.</div>';
   $("banner").innerHTML = banner;
+  if (cfg.ticketsOffline) { $("tix").style.display = "none"; $("stickyBuy").remove(); }
   if (cfg.demo) $("secureTxt").textContent = "Test mode · no payment is taken";
   $("layout").style.opacity = 1;
 

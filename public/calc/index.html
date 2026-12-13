@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#08060d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gig Calc">
+<title>Gig Calc | Wild Soja</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root{--bg:#08060d;--card:#15111e;--card2:#1d1829;--line:rgba(255,255,255,.1);--text:#f6f3ff;--muted:#a69fba;--lime:#d6fb51;--warn:#f7e769;--bad:#ff5c7a;--r:16px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .display{font-family:"Anton","Bebas Neue",Impact,"Arial Narrow Bold",sans-serif;text-transform:uppercase;letter-spacing:.01em;font-weight:400}
+  .app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 24px)}
+  header{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 12px}
+  header h1{margin:0;font-size:26px}
+  header h1 span{color:var(--lime)}
+  header button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px}
+  .total{position:sticky;top:0;z-index:5;background:linear-gradient(160deg,#20192f,#110d18);border:1px solid rgba(214,251,81,.3);border-radius:20px;padding:14px 16px;margin:0 -2px 14px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+  .total .row{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+  .total small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .total .big{font-size:52px;line-height:.95;color:var(--lime)}
+  .total .side{text-align:right;font-size:14px;color:var(--muted)}
+  .total .side b{color:var(--text)}
+  .flags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .flag{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted)}
+  .flag.warn{background:rgba(247,231,105,.15);color:var(--warn)}
+  .flag.bad{background:rgba(255,92,122,.15);color:var(--bad)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+  .card h2{margin:0 0 10px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+  .f{margin-bottom:12px}.f:last-child{margin-bottom:0}
+  select,input{width:100%;background:#0c0a12;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:16px;-webkit-appearance:none;appearance:none}
+  select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+  input:focus,select:focus{outline:none;border-color:var(--lime)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{flex:1 1 auto;min-width:52px;background:#0c0a12;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 8px;font:inherit;font-size:14px;font-weight:600}
+  .seg button.on{background:var(--lime);border-color:var(--lime);color:#0b0a10}
+  .stepper{display:flex;align-items:center;gap:8px}
+  .stepper button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:#0c0a12;color:var(--text);font-size:22px}
+  .stepper output{flex:1;text-align:center;font-size:28px}
+  .toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+  .toggle:first-of-type{border-top:0}
+  .toggle span small{display:block;color:var(--muted);font-size:12px}
+  .sw{position:relative;width:52px;height:30px;flex:none}
+  .sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;z-index:1}
+  .sw i{position:absolute;inset:0;border-radius:999px;background:#2a2436;transition:.2s}
+  .sw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+  .sw input:checked + i{background:var(--lime)}
+  .sw input:checked + i::after{transform:translateX(22px);background:#0b0a10}
+  .hint{font-size:12px;color:var(--muted);margin-top:5px}
+  .lines{list-style:none;margin:0;padding:0}
+  .lines li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .lines li span:first-child{color:#d6cfe6}
+  .lines li.neg span:last-child{color:var(--lime)}
+  .lines li.tot{border-bottom:0;font-weight:700;font-size:17px;padding-top:12px}
+  textarea{width:100%;min-height:170px;background:#0c0a12;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-size:15px;resize:vertical}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:999px;padding:14px;font:inherit;font-weight:700;font-size:15px;text-decoration:none;color:#0b0a10;background:var(--lime)}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  .btn.full{grid-column:1/-1}
+  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#2a2436;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+  .toast.show{opacity:1}
+  .install{display:none;margin-bottom:12px;padding:12px 14px;border-radius:14px;background:rgba(214,251,81,.08);border:1px solid rgba(214,251,81,.25);font-size:13px;color:#e7f7b5}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><h1 class="display">Gig <span>Calc</span></h1><button id="reset" type="button">Reset</button></header>
+
+  <div class="install" id="install"></div>
+
+  <section class="total" aria-live="polite">
+    <div class="row">
+      <div><small>Quote</small><div class="big display" id="tTotal">$0</div></div>
+      <div class="side">Deposit <b id="tDep">$0</b><br>Balance <b id="tBal">$0</b><br><span id="tRate"></span></div>
+    </div>
+    <div class="flags" id="flags"></div>
+  </section>
+
+  <section class="card">
+    <h2>Event</h2>
+    <div class="f"><label for="type">Event type</label><select id="type"></select></div>
+    <div class="two">
+      <div class="f"><label>Hours</label><div class="stepper"><button type="button" data-h="-0.5" aria-label="Fewer hours">−</button><output id="hours" class="display">4</output><button type="button" data-h="0.5" aria-label="More hours">+</button></div></div>
+      <div class="f"><label for="rate">Rate / hr</label><input id="rate" type="number" inputmode="decimal" min="0" step="5"><div class="hint" id="rateHint"></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Where</h2>
+    <div class="f"><label for="city">City</label><select id="city"></select></div>
+    <div class="f"><label for="travel">Travel $ <span style="font-weight:400">(blank = auto)</span></label><input id="travel" type="number" inputmode="decimal" min="0" step="5" placeholder="Auto"><div class="hint" id="travelHint"></div></div>
+  </section>
+
+  <section class="card">
+    <h2>Crowd & gear</h2>
+    <div class="f"><label>Guests</label><div class="seg" id="guests"></div></div>
+    <div class="toggle"><span>Venue has its own sound<small>Skips the speaker charge</small></span><label class="sw"><input type="checkbox" id="venueSound"><i></i></label></div>
+    <div class="f" style="margin-top:10px"><label>Microphones</label><div class="seg" id="mics"></div></div>
+    <div id="extras"></div>
+    <div class="two" style="margin-top:10px;grid-template-columns:2fr 1fr">
+      <div class="f"><label for="adjLabel">Custom line</label><input id="adjLabel" placeholder="e.g. Ceremony audio"></div>
+      <div class="f"><label for="adjAmount">$</label><input id="adjAmount" type="number" inputmode="decimal" step="5" placeholder="0"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Deal</h2>
+    <div class="f"><label>Discount (off DJ time)</label><div class="seg" id="discount"></div><div class="hint" id="discHint"></div></div>
+    <div class="f"><label for="deposit">Deposit $</label><input id="deposit" type="number" inputmode="decimal" min="0" step="10"></div>
+  </section>
+
+  <section class="card">
+    <h2>Breakdown</h2>
+    <ul class="lines" id="lines"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Send the quote</h2>
+    <div class="two">
+      <div class="f"><label for="client">Client first name</label><input id="client" autocomplete="off" placeholder="Optional"></div>
+      <div class="f"><label for="date">Event date</label><input id="date" type="date"></div>
+    </div>
+    <div class="f"><label for="msg">Message</label><textarea id="msg"></textarea><div class="hint">Edit anything before sending.</div></div>
+    <div class="actions">
+      <a class="btn" id="sms" href="sms:">Text quote</a>
+      <button class="btn ghost" id="copy" type="button">Copy</button>
+      <button class="btn ghost full" id="share" type="button" hidden>Share…</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="../assets/js/booking-config.js"></script>
+<script src="../assets/js/pricing.js"></script>
+<script>
+(function () {
+  const C = window.WN_CONFIG, P = window.WNPricing, $ = (id) => document.getElementById(id);
+  const KEY = "soja-gigcalc-v1";
+  const fmt = (n) => "$" + Number(n || 0).toLocaleString("en-CA", { maximumFractionDigits: 2 });
+  const HOME = C.travel.cities.find((c) => c.km === 0).name;
+  const defaults = () => ({ type: "private", hours: C.defaultHours, rate: "", city: HOME, travel: "", guests: 80, venueSound: false, mics: 0, extras: [],
+    adjLabel: "", adjAmount: "", discount: 0, deposit: C.deposit, client: "", date: "", msgEdited: false });
+  let s = defaults();
+  try { Object.assign(s, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+
+  // Build the inputs from the same settings the website uses.
+  $("type").innerHTML = Object.entries(C.eventTypes).map(([k, t]) => `<option value="${k}">${t.label}${t.rate ? ` · $${t.rate}/hr` : " · custom"}</option>`).join("");
+  $("city").innerHTML = C.travel.cities.map((c) => `<option>${c.name}</option>`).join("");
+  const seg = (el, items, key) => {
+    $(el).innerHTML = items.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join("");
+    $(el).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; s[key] = isNaN(b.dataset.v) ? b.dataset.v : Number(b.dataset.v); update(); };
+  };
+  seg("guests", C.guestRanges.map((g) => [g.value, g.label.replace("More than ", "")]), "guests");
+  seg("mics", C.mics.map((m) => [m.count, m.count ? m.count + " mic" + (m.count > 1 ? "s" : "") : "None"]), "mics");
+  seg("discount", C.discountOptions.map((p) => [p, p ? p + "%" : "None"]), "discount");
+  $("extras").innerHTML = C.extras.map((x) => `<div class="toggle"><span>${x.name}<small>+$${x.price}</small></span><label class="sw"><input type="checkbox" data-extra="${x.name}"><i></i></label></div>`).join("");
+
+  const typeRate = () => C.eventTypes[s.type].rate || C.hourlyRate;
+  function quote() {
+    const rate = s.rate === "" ? typeRate() : Number(s.rate);
+    return P.calculate(C, {
+      type: s.type, hours: s.hours, rate, city: s.city, travelCharge: s.travel === "" ? undefined : Number(s.travel),
+      guests: s.guests, venueSound: s.venueSound ? "yes" : "no", mics: s.mics, extras: s.extras, discountPct: s.discount,
+      adjustments: s.adjLabel && Number(s.adjAmount) ? [{ label: s.adjLabel, amount: Number(s.adjAmount) }] : [],
+    });
+  }
+  function message(q, deposit) {
+    const t = C.eventTypes[s.type].label.toLowerCase();
+    const when = s.date ? " on " + new Date(s.date + "T12:00:00").toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric" }) : "";
+    return `Hi${s.client ? " " + s.client : ""}! For your ${t}${when}, ${q.hours} hours of DJ${q.travel && (q.travel.charge || s.travel) ? " including travel" : ""} comes to $${q.total}` +
+      `${q.discount ? ` (that includes ${q.discountPct}% off)` : ""}. To lock in the date, send a $${deposit} deposit by Interac e-Transfer to ${C.bookingEmail}. - Wild Soja`;
+  }
+  function update() {
+    // reflect state in the controls
+    $("type").value = s.type; $("hours").textContent = s.hours; $("city").value = s.city;
+    $("rate").placeholder = typeRate(); if (document.activeElement !== $("rate")) $("rate").value = s.rate;
+    if (document.activeElement !== $("travel")) $("travel").value = s.travel;
+    $("venueSound").checked = s.venueSound; $("deposit").value = s.deposit;
+    for (const [el, key] of [["guests", "guests"], ["mics", "mics"], ["discount", "discount"]])
+      $(el).querySelectorAll("button").forEach((b) => b.classList.toggle("on", String(b.dataset.v) === String(s[key])));
+    document.querySelectorAll("[data-extra]").forEach((i) => (i.checked = s.extras.includes(i.dataset.extra)));
+    ["adjLabel", "adjAmount", "client", "date"].forEach((k) => { if (document.activeElement !== $(k)) $(k).value = s[k]; });
+
+    const q = quote();
+    const deposit = Math.min(Number(s.deposit) || 0, q.total);
+    $("tTotal").textContent = fmt(q.total);
+    $("tDep").textContent = fmt(deposit); $("tBal").textContent = fmt(q.total - deposit);
+    const djNet = q.rate ? (q.hours * q.rate - q.discount) / q.hours : 0;
+    $("tRate").textContent = q.rate ? `DJ time ${fmt(Math.round(djNet * 100) / 100)}/hr` : "";
+    $("rateHint").textContent = s.rate === "" ? `${C.eventTypes[s.type].label} default` : `Default $${typeRate()}`;
+    const auto = P.travelFor(C, s.city);
+    $("travelHint").textContent = auto.custom ? "Unknown distance: enter travel yourself" : auto.roundTripKm ? `Auto: $${auto.charge} (${auto.roundTripKm} km round trip at $${auto.perKm}/km)` : "Hamilton: no travel charge";
+    const capped = s.discount && q.discountPct === s.discount && q.discount < Math.round(q.hours * q.rate * s.discount / 100) - 4;
+    $("discHint").textContent = s.discount ? (q.discount ? `−$${q.discount} off DJ time${capped ? `, capped so you stay at or above $${C.floorRate}/hr` : ""}` : `No room for a discount (already at the $${C.floorRate}/hr floor or the minimum)`) : `Referral default is ${C.referralPercent}%`;
+
+    const flags = [];
+    if (q.minApplied) flags.push(["warn", `Minimum $${q.minimum} applied`]);
+    if (q.rate && q.rate < C.floorRate) flags.push(["bad", `Rate below your $${C.floorRate}/hr floor`]);
+    if (C.eventTypes[s.type].noReferral && s.discount) flags.push(["warn", "Club gigs: usually no discount"]);
+    if (auto.custom && s.travel === "") flags.push(["warn", "Add travel"]);
+    $("flags").innerHTML = flags.map(([c, t]) => `<span class="flag ${c}">${t}</span>`).join("");
+
+    $("lines").innerHTML = q.lines.filter((l) => l.amount !== 0 || l.dj).map((l) => `<li class="${l.amount < 0 ? "neg" : ""}"><span>${l.label}</span><span>${l.amount < 0 ? "−" : ""}${fmt(Math.abs(l.amount))}</span></li>`).join("") +
+      `<li class="tot"><span>Total</span><span>${fmt(q.total)}</span></li>`;
+
+    if (!s.msgEdited) $("msg").value = message(q, deposit);
+    const body = encodeURIComponent($("msg").value);
+    $("sms").href = /iPhone|iPad|iPod|Mac/.test(navigator.userAgent) ? `sms:&body=${body}` : `sms:?body=${body}`;
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+  }
+
+  // inputs
+  $("type").onchange = () => { s.type = $("type").value; s.rate = ""; update(); };
+  $("city").onchange = () => { s.city = $("city").value; s.travel = ""; update(); };
+  document.querySelectorAll("[data-h]").forEach((b) => b.onclick = () => { s.hours = Math.min(C.maximumHours, Math.max(1, s.hours + Number(b.dataset.h))); update(); });
+  for (const k of ["rate", "travel", "deposit", "adjLabel", "adjAmount", "client", "date"]) $(k).addEventListener("input", () => { s[k] = $(k).value; if (k === "client" || k === "date") s.msgEdited = false; update(); });
+  $("venueSound").onchange = () => { s.venueSound = $("venueSound").checked; update(); };
+  $("extras").onchange = (e) => { const n = e.target.dataset.extra; if (!n) return; s.extras = e.target.checked ? [...s.extras, n] : s.extras.filter((x) => x !== n); update(); };
+  $("msg").addEventListener("input", () => { s.msgEdited = true; update(); });
+  $("reset").onclick = () => { if (confirm("Clear this quote?")) { s = defaults(); update(); scrollTo({ top: 0, behavior: "smooth" }); } };
+  const toast = (t) => { const el = $("toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 1800); };
+  $("copy").onclick = async () => { try { await navigator.clipboard.writeText($("msg").value); toast("Copied"); } catch (e) { $("msg").select(); document.execCommand("copy"); toast("Copied"); } };
+  if (navigator.share) { $("share").hidden = false; $("share").onclick = () => navigator.share({ text: $("msg").value }).catch(() => {}); }
+  update();
+
+  // Install hint + offline support
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (!standalone) {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    $("install").innerHTML = ios ? "<b>Save to your phone:</b> tap the Share button, then <b>Add to Home Screen</b>." : "<b>Save to your phone:</b> open the browser menu (⋮), then <b>Add to Home screen</b> or <b>Install app</b>.";
+    $("install").style.display = "block";
+  }
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
