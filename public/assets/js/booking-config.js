@@ -10,7 +10,8 @@
     company: "Wild Nation Entertainment",
     email: "bookings.soja@gmail.com",
     phone: "+1 (365) 366-7490",
-    instagram: "wild.soja",
+    instagram: "wildsoja",
+    tiktok: "wildsoja",
     homeBase: "Hamilton",
   },
 

@@ -4,7 +4,8 @@
     public/assets/js/booking-config.js, shared with the calculator.)
    ============================================================ */
 window.SOJA = {
-  instagram: "wild.soja",              // your handle, without the @
+  instagram: "wildsoja",               // your handles, without the @
+  tiktok: "wildsoja",
   email: "bookings.soja@gmail.com",
   yearsExperience: 8,
   genres: ["Afrobeats", "Amapiano", "Hip-hop", "Dancehall", "R&B"],
