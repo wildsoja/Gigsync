@@ -6,6 +6,7 @@
 window.SOJA = {
   instagram: "wildsoja",               // your handles, without the @
   tiktok: "wildsoja",
+  youtube: "wildsoja",
   email: "bookings.soja@gmail.com",
   yearsExperience: 8,
   genres: ["Afrobeats", "Amapiano", "Hip-hop", "Dancehall", "R&B"],

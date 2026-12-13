@@ -8,6 +8,7 @@
   const page = document.body.dataset.page || "";
   const IG = `https://www.instagram.com/${S.instagram}/`;
   const TT = `https://www.tiktok.com/@${S.tiktok}`;
+  const YT = `https://www.youtube.com/@${S.youtube}`;
   const icon = {
     mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 7l9 6 9-6"/></svg>',
     ig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
@@ -41,16 +42,17 @@
   foot.className = "foot";
   foot.innerHTML = `<div class="wrap">
     <span>© ${new Date().getFullYear()} Wild Nation Entertainment · DJ Wild Soja · Hamilton, ON</span>
-    <nav aria-label="Footer"><a href="book.html">Book Now</a><a href="terms.html">Booking terms</a><a href="mailto:${esc(S.email)}">${esc(S.email)}</a><a href="${IG}" target="_blank" rel="noopener">Instagram @${esc(S.instagram)}</a><a href="${TT}" target="_blank" rel="noopener">TikTok @${esc(S.tiktok)}</a><a href="${esc(S.wildNationUrl)}" target="_blank" rel="noopener">Wild Nation events</a></nav></div>`;
+    <nav aria-label="Footer"><a href="book.html">Book Now</a><a href="terms.html">Booking terms</a><a href="mailto:${esc(S.email)}">${esc(S.email)}</a><a href="${IG}" target="_blank" rel="noopener">Instagram @${esc(S.instagram)}</a><a href="${TT}" target="_blank" rel="noopener">TikTok @${esc(S.tiktok)}</a><a href="${YT}" target="_blank" rel="noopener">YouTube</a><a href="${esc(S.wildNationUrl)}" target="_blank" rel="noopener">Wild Nation events</a></nav></div>`;
   document.body.append(foot);
 
   // Values from the settings, wherever the page asks for them.
-  const cfgText = { depositPercent: C.depositPercent + "%", replyTime: C.replyTime, hourlyRate: money(C.hourlyRate), email: S.email, instagram: "@" + S.instagram, tiktok: "@" + S.tiktok,
+  const cfgText = { depositPercent: C.depositPercent + "%", replyTime: C.replyTime, hourlyRate: money(C.hourlyRate), email: S.email, instagram: "@" + S.instagram, tiktok: "@" + S.tiktok, youtube: "@" + S.youtube,
     years: S.yearsExperience, areas: S.areas, balanceDue: C.contract.balanceDue, arrive: C.contract.arriveMinutesBefore, reschedule: C.contract.rescheduleNoticeDays };
   $$("[data-cfg]").forEach((el) => { if (cfgText[el.dataset.cfg] != null) el.textContent = cfgText[el.dataset.cfg]; });
   $$("[data-href=email]").forEach((a) => (a.href = "mailto:" + S.email));
   $$("[data-href=ig]").forEach((a) => (a.href = IG));
   $$("[data-href=tt]").forEach((a) => (a.href = TT));
+  $$("[data-href=yt]").forEach((a) => (a.href = YT));
   $$("[data-href=wn]").forEach((a) => (a.href = S.wildNationUrl));
 
   // ---- homepage sections ----
