@@ -161,7 +161,7 @@
   extras: [
     { name: "Lighting", price: 50 },
     { name: "MC / hype man", price: 200 },
-    { name: "Flyer & promo design", price: 75 },
+    { name: "Flyer & promo design", price: 100 },
   ],
 
   /* Shown as "coming soon" on the site. */

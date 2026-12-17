@@ -94,10 +94,10 @@ test("DJ quote: packages, rates by event type, travel, minimums, crowd, referral
   const H = "Hamilton (incl. Stoney Creek, Ancaster, Dundas, Waterdown)";
   const quote = (type, city, extra = {}) => P.calculate(C, { type, hours: 4, city, ...extra });
   // packages: "starting at" prices and what they include
-  assert.deepEqual(["basic", "party", "full"].map((k) => P.packageFrom(C, k)), [400, 650, 725]);
+  assert.deepEqual(["basic", "party", "full"].map((k) => P.packageFrom(C, k)), [400, 650, 750]);
   assert.equal(quote("birthday", H, { package: "party" }).total, 650); // MC / hype man is $200
-  assert.equal(quote("birthday", H, { package: "full" }).total, 725);
-  assert.equal(quote("birthday", H, { package: "full", extras: ["Lighting"] }).total, 725, "package extras aren't charged twice");
+  assert.equal(quote("birthday", H, { package: "full" }).total, 750);
+  assert.equal(quote("birthday", H, { package: "full", extras: ["Lighting"] }).total, 750, "package extras aren't charged twice");
   assert.equal(quote("birthday", H, { package: "rental" }).customType, true, "sound rental is a custom quote");
   // rates per event type ($100/hr base; some types higher)
   assert.equal(quote("private", H).total, 400);
@@ -127,7 +127,7 @@ test("DJ quote: packages, rates by event type, travel, minimums, crowd, referral
   assert.equal(quote("club", H, { extras: ["Lighting"], mics: 1 }).total, 475);
   assert.equal(quote("club", H, { mics: 2 }).total, 450);
   // 50% deposit, rounded to $5
-  assert.equal(quote("birthday", H, { package: "full" }).deposit, 365);
+  assert.equal(quote("birthday", H, { package: "full" }).deposit, 375);
   assert.equal(quote("birthday", H).deposit, 200);
 
   const r = await post("/api/bookings", { name: "X Client", email: "x@x.co", phone: "905", type: "private", hours: "4", city: "St. Catharines", guests: "80", date: "2099-03-03", referral: "Kemi" });
