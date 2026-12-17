@@ -160,7 +160,7 @@
   /* Add-ons the client can tick (packages include some of these automatically). */
   extras: [
     { name: "Lighting", price: 50 },
-    { name: "MC / hype man", price: 50 },
+    { name: "MC / hype man", price: 200 },
     { name: "Flyer & promo design", price: 75 },
   ],
 
