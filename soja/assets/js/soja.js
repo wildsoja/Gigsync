@@ -81,7 +81,7 @@
       ["MC / hype man", (p) => p.extras.includes("MC / hype man")], ["Promo flyer design", (p) => p.extras.includes("Flyer & promo design")]];
     $("#compare").innerHTML = `<thead><tr><th><span class="sr-only">Included</span></th>${keys.map((k) => `<th scope="col">${esc(C.packages[k].label)}</th>`).join("")}</tr></thead>
       <tbody>${rows.map(([l, f]) => `<tr><td>${l}</td>${keys.map((k) => f(C.packages[k]) ? '<td class="y" aria-label="Included">✓</td>' : '<td class="n" aria-label="Not included">–</td>').join("")}</tr>`).join("")}
-      <tr><td>Starting at</td>${keys.map((k) => `<td class="gold"><b>${money(P.packageFrom(C, k))}</b></td>`).join("")}</tr></tbody>`;
+      <tr><td>Starting at</td>${keys.map((k) => `<td class="hi"><b>${money(P.packageFrom(C, k))}</b></td>`).join("")}</tr></tbody>`;
   }
 
   const steps = $("#steps");
@@ -90,7 +90,7 @@
       ["Send your inquiry", "Fill out the booking form: date, venue, guests and what you need. Takes about two minutes."],
       ["Get your quote", `I reply within <b>${esc(C.replyTime)}</b> with your quote and confirm I'm available.`],
       ["Send the deposit", `A <b>${C.depositPercent}% deposit</b> by e-Transfer to <b>${esc(S.email)}</b> confirms your booking.`],
-      ["No signing needed", `Sending the deposit means you agree to the <a class="gold" href="terms.html">booking terms</a>. That's it.`],
+      ["No signing needed", `Sending the deposit means you agree to the <a class="hi" href="terms.html">booking terms</a>. That's it.`],
       ["Pay the balance", `The balance is due <b>${esc(C.contract.balanceDue)}</b>. Then we party.`],
     ];
     steps.innerHTML = st.map(([h, p], i) => `<li class="slab"><div class="n">0${i + 1}</div><h3>${h}</h3><p>${p}</p></li>`).join("");
@@ -204,7 +204,7 @@
         showDone(q, f.ref.value);
       } catch (ex) {
         btn.disabled = false; btn.textContent = "Send booking inquiry";
-        err.innerHTML = `Couldn't send right now. Please try again, or email <a class="gold" href="mailto:${esc(S.email)}">${esc(S.email)}</a>.`;
+        err.innerHTML = `Couldn't send right now. Please try again, or email <a class="hi" href="mailto:${esc(S.email)}">${esc(S.email)}</a>.`;
       }
     });
 

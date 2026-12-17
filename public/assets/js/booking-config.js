@@ -146,7 +146,7 @@
     party: { label: "Party", tagline: "DJ, sound, lighting & MC", extras: ["Lighting", "MC / hype man"], popular: true,
       includes: ["Everything in Basic", "Dance floor lighting", "MC / hype man on the mic", "4 hours"] },
     full: { label: "Full Experience", tagline: "Everything + promo flyer", extras: ["Lighting", "MC / hype man", "Flyer & promo design"],
-      includes: ["Everything in Party", "Custom promo flyer for your event", "Priority planning call", "4 hours"] },
+      includes: ["Everything in Party", "Custom promo flyer for your event", "Speakers sized to your crowd", "4 hours"] },
     rental: { label: "Sound rental only", tagline: "Speakers & mics, no DJ", custom: true, hidden: true },
   },
 
